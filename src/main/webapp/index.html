@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Книга відгуків</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e0eafc, #cfdef3);
+            min-height: 100vh;
+            color: #263248;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 35px;
+            border-radius: 22px;
+            box-shadow: 0 12px 35px rgba(40, 60, 100, 0.12);
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 30px;
+            color: #344c80;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #8994a8;
+            margin-bottom: 30px;
+        }
+
+        /* Форма */
+        form {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 35px;
+            padding: 22px;
+            background: #f5f7fc;
+            border-radius: 16px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 180px;
+            padding: 14px 16px;
+            border: 1px solid #dce3f0;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+            background: white;
+        }
+
+        input:focus {
+            border-color: #6688d8;
+            box-shadow: 0 0 0 3px rgba(102, 136, 216, 0.15);
+        }
+
+        button {
+            padding: 14px 25px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #5478d5, #7958c9);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(84, 120, 213, 0.3);
+        }
+
+        /* Таблиця */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 15px;
+            border: 1px solid #e5eaf3;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: #eef2fc;
+        }
+
+        th {
+            padding: 17px 20px;
+            text-align: left;
+            color: #435b91;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 17px 20px;
+            border-top: 1px solid #edf0f6;
+            font-size: 15px;
+            color: #4c566b;
+            overflow-wrap: anywhere;
+        }
+
+        tbody tr {
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f7f9ff;
+        }
+
+        .number {
+            width: 65px;
+            color: #8493ad;
+            font-weight: bold;
+        }
+
+        .author {
+            font-weight: 600;
+            color: #405b9a;
+            min-width: 140px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #9aa5b8;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 13px;
+            color: #a0a9b9;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px 10px;
+            }
+
+            .container {
+                padding: 20px 14px;
+            }
+
+            h2 {
+                font-size: 24px;
+            }
+
+            form {
+                padding: 15px;
+            }
+
+            input, button {
+                width: 100%;
+                flex: 1 1 100%;
+            }
+
+            th, td {
+                padding: 13px 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Книга відгуків</h2>
+    <p class="subtitle">Залиште свою думку — нам важливий кожен відгук!</p>
+
+    <form id="f" accept-charset="UTF-8">
+        <input
+                name="author"
+                placeholder="Ваше ім'я"
+                required
+                maxlength="64"
+        >
+
+        <input
+                name="text"
+                placeholder="Напишіть свій відгук..."
+                required
+                maxlength="1000"
+        >
+
+        <button type="submit">✉ Надіслати</button>
+    </form>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+            <tr>
+                <th>№</th>
+                <th>Автор</th>
+                <th>Відгук</th>
+            </tr>
+            </thead>
+
+            <tbody id="list">
+            <tr>
+                <td colspan="3" class="empty">Завантаження...</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer">
+        © Книга відгуків | Дякуємо за вашу думку 
+    </div>
+
+</div>
+
+<script>
+    async function load() {
+        const ul = document.getElementById('list');
+
+        try {
+            const r = await fetch('comments');
+            if (!r.ok) throw new Error('Не вдалося завантажити відгуки');
+
+            const data = await r.json();
+            ul.innerHTML = '';
+
+            if (!data.length) {
+                ul.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="empty">
+                            📝 Ще немає відгуків. Будьте першим!
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            data.forEach((c, index) => {
+                const tr = document.createElement('tr');
+
+                const number = document.createElement('td');
+                number.className = 'number';
+                number.textContent = index + 1;
+
+                const author = document.createElement('td');
+                author.className = 'author';
+                author.textContent = c.author;
+
+                const comment = document.createElement('td');
+                comment.textContent = c.text;
+
+                tr.append(number, author, comment);
+                ul.appendChild(tr);
+            });
+
+        } catch (error) {
+            ul.innerHTML = `
+                <tr>
+                    <td colspan="3" class="empty">
+                        ⚠ Не вдалося завантажити відгуки
+                    </td>
+                </tr>`;
+        }
+    }
+
+    document.getElementById('f').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const form = e.target;
+        const button = form.querySelector('button');
+        const params = new URLSearchParams(new FormData(form));
+
+        button.disabled = true;
+        button.textContent = 'Надсилання...';
+
+        try {
+            const r = await fetch('comments', {
+                method: 'POST',
+                body: params
+            });
+
+            if (r.ok) {
+                form.reset();
+                await load();
+            } else {
+                alert('Помилка: ' + await r.text());
+            }
+        } catch (error) {
+            alert('Не вдалося надіслати відгук. Перевірте з’єднання.');
+        } finally {
+            button.disabled = false;
+            button.textContent = '✉ Надіслати';
+        }
+    });
+
+    load();
+</script>
+
+</body>
+</html>
